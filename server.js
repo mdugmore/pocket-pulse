@@ -43,17 +43,26 @@ server.on('upgrade', (req, socket) => {
       if (opcode !== 1) return socket.destroy();
       let msg; try { msg = JSON.parse(payload.toString('utf8')); } catch { continue; }
       if (!Number.isInteger(msg.note) || msg.note < 0 || msg.note > 127) continue;
-      if (msg.type === 'on' && !active.has(msg.note)) { active.add(msg.note); sendMidi(144, msg.note, 100); }
+      if (msg.type === 'on' && !active.has(msg.note)) { const velocity = Number.isInteger(msg.velocity) && msg.velocity >= 1 && msg.velocity <= 127 ? msg.velocity : 100; active.add(msg.note); sendMidi(144, msg.note, velocity); }
       if (msg.type === 'off' && active.delete(msg.note)) sendMidi(128, msg.note, 0);
     }
   });
   socket.on('error', () => {});
   socket.on('close', release);
 });
-server.listen(port, '0.0.0.0', () => {
-  console.log('\nOpen this address on your phone (keep it private):');
+server.listen(port, '0.0.0.0', async () => {
+  console.log('\nScan a QR code or open its address on your phone (keep both private):');
   for (const addresses of Object.values(os.networkInterfaces())) for (const a of addresses) {
-    if (a.family === 'IPv4' && !a.internal) console.log(`  http://${a.address}:${port}/#${token}`);
+    if (a.family !== 'IPv4' || a.internal) continue;
+    const url = `http://${a.address}:${port}/#${token}`;
+    console.log(`\n  ${url}`);
+    await new Promise(resolve => {
+      const qr = spawn('swift', [path.join(__dirname, 'qr-code.swift')], { stdio: ['pipe', 'inherit', 'inherit'] });
+      qr.on('error', () => { console.error('Could not generate QR code; use the URL above.'); resolve(); });
+      qr.on('close', code => { if (code) console.error('Could not generate QR code; use the URL above.'); resolve(); });
+      qr.stdin.on('error', () => {});
+      qr.stdin.end(url + '\n');
+    });
   }
   console.log('Phone and Mac must be on the same network. Press Ctrl+C to stop.');
 });
