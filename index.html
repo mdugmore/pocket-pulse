@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home Drum Pads</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#10121c;color:#f5f5fc}*{box-sizing:border-box}body{margin:0;padding:20px;max-width:780px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:1.5rem;margin:0}#status{font-size:.85rem;color:#ffbf69}#status.connected{color:#79e1ae}p{color:#b5b8ce;line-height:1.45;font-size:.9rem}.pads{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}.pad{border:1px solid #525776;border-radius:18px;background:#292d43;color:white;min-height:120px;font:inherit;text-align:left;padding:18px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;box-shadow:0 5px 0 #191c2c}.pad strong{display:block;font-size:1.2rem}.pad small{color:#c3c8e2}.pad.active{background:#7558cb;transform:translateY(4px);box-shadow:0 1px 0 #191c2c}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}select,button{font:inherit}select{background:#292d43;color:white;border:1px solid #525776;border-radius:8px;padding:8px}@media(min-width:600px){.pads{grid-template-columns:repeat(4,1fr)}.pad{min-height:145px}}
+</style></head><body>
+<header><h1>🥁 Home Drum Pads</h1><span id="status">Connecting…</span></header>
+<p>Select a drum-kit software instrument in GarageBand. Tap the pads to play through your Mac.</p>
+<div class="pads" id="pads"></div>
+<div class="controls"><label for="offset">Note offset</label><select id="offset"><option value="-12">−12</option><option value="0" selected>0 (standard)</option><option value="12">+12</option></select></div>
+<p>Sounds depend on the selected kit. If a pad is silent or plays a different sound, try another note offset or drum kit. Keep this page open while playing.</p>
+<script>
+const definitions = [['Kick',36],['Snare',38],['Closed hat',42],['Open hat',46],['Low tom',45],['High tom',50],['Clap',39],['Crash',49]];
+const status = document.querySelector('#status'), pads = document.querySelector('#pads'), offset = document.querySelector('#offset');
+let ws, held = new Map(), reconnect;
+function send(type,note){if(ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type,note}));}
+function clearHeld(){for(const [id, item] of held){send('off',item.note); item.button.classList.remove('active')} held.clear()}
+function connect(){
+ const token=location.hash.slice(1); if(!token){status.textContent='Open the full link from your Mac';return}
+ ws=new WebSocket(`ws://${location.host}/control?token=${encodeURIComponent(token)}`);
+ ws.onopen=()=>{status.textContent='Connected';status.classList.add('connected')};
+ ws.onclose=()=>{clearHeld();status.textContent='Disconnected — retrying';status.classList.remove('connected');reconnect=setTimeout(connect,2000)};
+ ws.onerror=()=>ws.close();
+}
+definitions.forEach(([name,note])=>{
+ const button=document.createElement('button'); button.className='pad';button.innerHTML=`<strong>${name}</strong><small>MIDI ${note}</small>`;pads.appendChild(button);
+ button.addEventListener('pointerdown',e=>{e.preventDefault();if(!ws || ws.readyState!==WebSocket.OPEN)return;const n=note+Number(offset.value);held.set(e.pointerId,{note:n,button});button.classList.add('active');button.setPointerCapture(e.pointerId);send('on',n)});
+ function release(e){const item=held.get(e.pointerId);if(!item)return;send('off',item.note);held.delete(e.pointerId);if(![...held.values()].some(x=>x.button===button))button.classList.remove('active')}
+ button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
+});
+offset.addEventListener('change',()=>{clearHeld();document.querySelectorAll('.pad small').forEach((el,i)=>el.textContent=`MIDI ${definitions[i][1]+Number(offset.value)}`)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeld()});
+connect();
+</script></body></html>

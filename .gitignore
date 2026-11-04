@@ -1,0 +1,22 @@
+# Generated MIDI bridge
+.midi-bridge
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.swiftpm/
+.build/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs and OS/editor files
+*.log
+.DS_Store
+.vscode/
+.idea/
