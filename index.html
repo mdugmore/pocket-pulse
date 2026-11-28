@@ -1,70 +1,113 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Home Music Pads</title>
-<style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#10121c;color:#f5f5fc}*{box-sizing:border-box}body{margin:0;padding:20px;max-width:780px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:1.5rem;margin:0}#status{font-size:.85rem;color:#ffbf69}#status.connected{color:#79e1ae}p{color:#b5b8ce;line-height:1.45;font-size:.9rem}.pads{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}.pad{border:1px solid #525776;border-radius:18px;background:#292d43;color:white;min-height:120px;font:inherit;text-align:left;padding:18px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;box-shadow:0 5px 0 #191c2c}.pad strong{display:block;font-size:1.2rem}.pad small{color:#c3c8e2}.pad.active{background:#7558cb;transform:translateY(4px);box-shadow:0 1px 0 #191c2c}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}select,button{font:inherit}select{background:#292d43;color:white;border:1px solid #525776;border-radius:8px;padding:8px}.xy{position:relative;height:min(55vh,400px);min-height:240px;margin:18px 0;border:1px solid #777ca5;border-radius:18px;background:linear-gradient(to top,rgba(16,18,28,.7),transparent),repeating-linear-gradient(to right,transparent 0,transparent calc(12.5% - 1px),#ffffff20 calc(12.5% - 1px),#ffffff20 12.5%),#514486;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}.xy-label{position:absolute;pointer-events:none;color:#e1dcff;font-size:.85rem}.xy-label.top{top:14px;left:16px}.xy-label.bottom{bottom:14px;left:16px}.xy-label.right{bottom:14px;right:16px}.marker{position:absolute;width:34px;height:34px;border:2px solid white;border-radius:50%;background:#c7b9ff88;transform:translate(-50%,-50%);pointer-events:none}[hidden]{display:none!important}@media(min-width:600px){.pads{grid-template-columns:repeat(4,1fr)}.pad{min-height:145px}}
-/* Neon performance surface */
-:root{background:#070813;color:#f6f3ff}body{max-width:840px;padding:clamp(18px,4vw,36px);background:radial-gradient(ellipse at 12% 0%,#30205b77,transparent 45%),radial-gradient(ellipse at 95% 25%,#063d4d66,transparent 45%);min-height:100vh}header{padding-bottom:16px;border-bottom:1px solid #a983ff35}h1{letter-spacing:.04em;text-shadow:0 0 18px #ab7cff88}#status{padding:7px 11px;border:1px solid #ffbf6955;border-radius:99px;background:#1b1628}#status.connected{border-color:#66ffcb66;box-shadow:0 0 14px #26ffad33}p{color:#b9b9d4}select{border-color:#a58bff77;background:#17152c;box-shadow:0 0 12px #a16cff24}select:focus-visible,.pad:focus-visible{outline:2px solid #82faff;outline-offset:4px}.pads{gap:16px;margin:24px 0}.pad{--glow:#a98bff;position:relative;overflow:hidden;min-height:132px;border:1px solid color-mix(in srgb,var(--glow),transparent 45%);background:radial-gradient(circle at 80% 0%,color-mix(in srgb,var(--glow),transparent 83%),transparent 65%),linear-gradient(145deg,#211d39,#101222);box-shadow:inset 0 0 20px #ffffff08,0 5px 0 #090917,0 0 16px color-mix(in srgb,var(--glow),transparent 88%);transition:transform .08s,box-shadow .08s,background .08s}.pad:nth-child(4n+2){--glow:#ff74c8}.pad:nth-child(4n+3){--glow:#66edff}.pad:nth-child(4n+4){--glow:#ffc16b}.pad strong{letter-spacing:.03em}.pad small{display:block;margin-top:8px;letter-spacing:.12em;font-size:.68rem}.pad.active{transform:translateY(4px) scale(.985);background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--glow),transparent 35%),#211a3e 85%);border-color:var(--glow);box-shadow:inset 0 0 30px color-mix(in srgb,var(--glow),transparent 48%),0 0 12px var(--glow),0 0 36px color-mix(in srgb,var(--glow),transparent 40%);text-shadow:0 0 12px white}.xy{border:1px solid #b28affaa;background:linear-gradient(to top,#080a1dc9,transparent),repeating-linear-gradient(to right,transparent 0,transparent calc(12.5% - 1px),#bca7ff25 calc(12.5% - 1px),#bca7ff25 12.5%),radial-gradient(ellipse at 50% 0%,#6540a6,#171431 70%);box-shadow:inset 0 0 40px #a066ff22,0 0 20px #9a64ff44,0 0 50px #4a68ff22}.xy-label{z-index:2;text-shadow:0 0 8px #0b0920}.marker{z-index:3;border-color:#fff;background:#e4d6ff99;box-shadow:0 0 12px #fff,0 0 30px #bb83ff,0 0 55px #7f75ff}.trails{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.controls{gap:12px}#note-label{color:#a9fff1;text-shadow:0 0 12px #68ffe2}@media(prefers-reduced-motion:reduce){.pad{transition:none}}
-</style></head><body>
-<header><h1>🎵 Home Music Pads</h1><span id="status">Connecting…</span></header>
-<p>Select a software instrument in GarageBand, then choose a controller below.</p>
-<div class="controls"><label for="mode">Controller</label><select id="mode"><option value="drums">Drum pads</option><option value="synth">Synth XY pad</option></select></div>
-<section id="drums"><p>Choose a drum kit and tap the pads to play through your Mac.</p><div class="pads" id="pads"></div><div class="controls"><label for="offset">Note offset</label><select id="offset"><option value="-12">−12</option><option value="0" selected>0 (standard)</option><option value="12">+12</option></select></div><p>Sounds depend on the selected kit. If a pad is silent or plays a different sound, try another note offset or drum kit.</p></section>
-<section id="synth" hidden><p>Choose a synth or other melodic software instrument. Touch and drag: left to right changes notes in a C major scale; higher touches make newly played notes louder. Lift to stop.</p><div class="xy" id="xy" aria-label="Synth touch pad"><canvas class="trails" id="trails" aria-hidden="true"></canvas><span class="xy-label top">Louder</span><span class="xy-label bottom">Lower pitch →</span><span class="xy-label right">Higher pitch</span></div><div class="controls"><label for="octave">Octave</label><select id="octave"><option value="48">Low</option><option value="60" selected>Middle</option><option value="72">High</option></select><span id="note-label" aria-live="polite"></span></div><p>Velocity is set when a note starts; moving vertically while holding the same note will not change its volume. Use multiple fingers to play notes together.</p></section>
-<script>
-const definitions = [['Kick',36],['Snare',38],['Closed hat',42],['Open hat',46],['Low tom',45],['High tom',50],['Clap',39],['Crash',49]];
-const status = document.querySelector('#status'), pads = document.querySelector('#pads'), offset = document.querySelector('#offset');
-const mode = document.querySelector('#mode'), xy = document.querySelector('#xy'), octave = document.querySelector('#octave'), noteLabel = document.querySelector('#note-label');
-let ws, held = new Map(), reconnect, synthTouches = new Map();
-const canvas=document.querySelector('#trails'), ctx=canvas.getContext('2d'), reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let trails=[], trailFrame=null;
-function addTrail(touch,x,y){
- if(reducedMotion.matches){touch.last={x,y};return;}
- const now=performance.now();if(touch.last)trails.push({from:touch.last,to:{x,y},time:now,color:touch.color});touch.last={x,y};
- if(trails.length>600)trails.splice(0,trails.length-600);
- if(trailFrame===null)trailFrame=requestAnimationFrame(drawTrails);
-}
-function drawTrails(now){
- trailFrame=null;const rect=xy.getBoundingClientRect(), ratio=Math.min(devicePixelRatio || 1,2), width=Math.round(rect.width*ratio), height=Math.round(rect.height*ratio);
- if(canvas.width!==width || canvas.height!==height){canvas.width=width;canvas.height=height;}
- ctx.clearRect(0,0,width,height);trails=trails.filter(t=>now-t.time<700);
- for(const t of trails){ctx.globalAlpha=Math.max(0,1-(now-t.time)/700);ctx.strokeStyle=t.color;ctx.shadowColor=t.color;ctx.shadowBlur=15*ratio;ctx.lineWidth=4*ratio;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(t.from.x*width,t.from.y*height);ctx.lineTo(t.to.x*width,t.to.y*height);ctx.stroke();}
- ctx.globalAlpha=1;if(trails.length)trailFrame=requestAnimationFrame(drawTrails);
-}
-function send(type,note,velocity){if(ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type,note,velocity}));}
-function releaseSynth(id){const touch=synthTouches.get(id);if(!touch)return;synthTouches.delete(id);touch.marker.remove();if(![...synthTouches.values()].some(t=>t.note===touch.note))send('off',touch.note);noteLabel.textContent=synthTouches.size ? `${synthTouches.size} touch${synthTouches.size===1?'':'es'}` : '';}
-function stopSynth(){for(const id of [...synthTouches.keys()])releaseSynth(id);}
-function clearHeld(){for(const [id, item] of held){send('off',item.note); item.button.classList.remove('active')} held.clear();stopSynth()}
-function connect(){
- const token=location.hash.slice(1); if(!token){status.textContent='Open the full link from your Mac';return}
- ws=new WebSocket(`ws://${location.host}/control?token=${encodeURIComponent(token)}`);
- ws.onopen=()=>{status.textContent='Connected';status.classList.add('connected')};
- ws.onclose=()=>{clearHeld();status.textContent='Disconnected — retrying';status.classList.remove('connected');reconnect=setTimeout(connect,2000)};
- ws.onerror=()=>ws.close();
-}
-definitions.forEach(([name,note])=>{
- const button=document.createElement('button'); button.className='pad';button.innerHTML=`<strong>${name}</strong><small>MIDI ${note}</small>`;pads.appendChild(button);
- button.addEventListener('pointerdown',e=>{e.preventDefault();if(!ws || ws.readyState!==WebSocket.OPEN)return;const n=note+Number(offset.value);held.set(e.pointerId,{note:n,button});button.classList.add('active');button.setPointerCapture(e.pointerId);send('on',n)});
- function release(e){const item=held.get(e.pointerId);if(!item)return;send('off',item.note);held.delete(e.pointerId);if(![...held.values()].some(x=>x.button===button))button.classList.remove('active')}
- button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
-});
-const scale=[0,2,4,5,7,9,11,12];
-function moveSynth(e){
- const touch=synthTouches.get(e.pointerId);if(!touch)return;
- const rect=xy.getBoundingClientRect(), x=Math.max(0,Math.min(0.999999,(e.clientX-rect.left)/rect.width)), y=Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height));
- const i=Math.floor(x*scale.length), note=Number(octave.value)+scale[i], velocity=Math.round(127-y*95);
- touch.marker.style.left=`${x*100}%`;touch.marker.style.top=`${y*100}%`;addTrail(touch,x,y);
- if(note!==touch.note){const old=touch.note;touch.note=note;if(old!==null && ![...synthTouches.values()].some(t=>t!==touch && t.note===old))send('off',old);if(![...synthTouches.values()].some(t=>t!==touch && t.note===note))send('on',note,velocity);}
- noteLabel.textContent=`${synthTouches.size} touch${synthTouches.size===1?'':'es'}`;
-}
-xy.addEventListener('pointerdown',e=>{e.preventDefault();if(!ws || ws.readyState!==WebSocket.OPEN)return;const dot=document.createElement('span');dot.className='marker';xy.appendChild(dot);const colors=['#8cfaff','#ff86e7','#cba2ff','#ffe29a'];const color=colors[Math.abs(e.pointerId)%colors.length];dot.style.boxShadow=`0 0 12px white, 0 0 30px ${color}, 0 0 55px ${color}`;synthTouches.set(e.pointerId,{note:null,marker:dot,color,last:null});xy.setPointerCapture(e.pointerId);moveSynth(e)});
-xy.addEventListener('pointermove',moveSynth);
-for(const event of ['pointerup','pointercancel','lostpointercapture'])xy.addEventListener(event,e=>releaseSynth(e.pointerId));
-mode.addEventListener('change',()=>{clearHeld();document.querySelector('#drums').hidden=mode.value!=='drums';document.querySelector('#synth').hidden=mode.value!=='synth'});
-octave.addEventListener('change',stopSynth);
-offset.addEventListener('change',()=>{clearHeld();document.querySelectorAll('.pad small').forEach((el,i)=>el.textContent=`MIDI ${definitions[i][1]+Number(offset.value)}`)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeld()});
-connect();
-</script></body></html>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pocket Pulse</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/controller.js" type="module"></script>
+</head>
+<body>
+  <header class="masthead">
+    <h1>Pocket Pulse</h1>
+    <span id="status" class="connection" role="status">Connecting…</span>
+  </header>
+
+  <aside id="setup" class="panel setup" aria-label="GarageBand sound check">
+    <div>
+      <h2>GarageBand sound check</h2>
+      <p id="setup-message" aria-live="polite">Opening the connection to your Mac.</p>
+    </div>
+    <div class="controls">
+      <button id="test-note" type="button" disabled>Play test note</button>
+      <button id="confirm-sound" type="button" disabled>I heard it</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <nav class="controls" aria-label="Instrument">
+        <button id="show-drums" type="button" aria-pressed="true">Drum pads</button>
+        <button id="show-synth" type="button" aria-pressed="false">XY synth</button>
+      </nav>
+      <div class="controls">
+        <button id="open-setup" type="button" hidden>Sound check</button>
+        <button id="panic" class="panic" type="button">All notes off</button>
+      </div>
+    </div>
+
+    <section id="drums" aria-label="Drum pads">
+      <div class="panel instrument">
+        <div class="controls drum-controls">
+          <label>Layout <select id="preset">
+            <option value="standard">Standard kit</option>
+            <option value="electronic">Electronic kit</option>
+            <option value="percussion">Percussion</option>
+            <option value="custom">Custom</option>
+          </select></label>
+          <label>Note offset <select id="offset">
+            <option value="-12">−12</option>
+            <option value="0" selected>0</option>
+            <option value="12">+12</option>
+          </select></label>
+          <button id="toggle-editor" type="button" aria-expanded="false" aria-controls="pad-editor">Edit pads</button>
+        </div>
+        <div class="pads" id="pads"></div>
+        <form id="pad-editor" class="editor" hidden>
+          <label>Pad <select id="edit-pad"></select></label>
+          <label>Name <input id="pad-name" required maxlength="24"></label>
+          <label>MIDI note <input id="pad-note" type="number" min="0" max="127" step="1" required></label>
+          <button id="learn" type="button" aria-pressed="false" disabled>MIDI learn</button>
+          <button type="submit">Save pad</button>
+          <p id="learn-message" role="status">Set a note, or learn it from a MIDI device connected to your Mac.</p>
+        </form>
+      </div>
+    </section>
+
+    <section id="synth" aria-label="Synth XY pad" hidden>
+      <div class="panel instrument">
+        <div class="toolbar">
+          <div class="controls synth-controls">
+            <label>Octave <select id="octave"><option value="48">Low</option><option value="60" selected>Middle</option><option value="72">High</option></select></label>
+            <label>Key <select id="key"></select></label>
+            <label>Scale <select id="scale">
+              <option value="major">Major</option><option value="minor">Natural minor</option>
+              <option value="pentatonic">Major pentatonic</option><option value="minorPentatonic">Minor pentatonic</option>
+              <option value="chromatic">Chromatic</option>
+            </select></label>
+            <label>Arpeggiator <select id="arp"><option value="off">Off</option><option value="up">Ascending</option><option value="down">Descending</option></select></label>
+          </div>
+          <button id="performance" type="button" aria-pressed="false">Performance view</button>
+        </div>
+        <div class="xy" id="xy" aria-label="Synth touch pad">
+          <div id="lanes" class="lanes"></div>
+          <canvas class="trails" id="trails" aria-hidden="true"></canvas>
+          <span class="xy-label">↑ Velocity</span>
+        </div>
+        <p id="note-label" class="note-label">Touch a note lane to play.</p>
+      </div>
+    </section>
+
+    <section id="sequencer" class="panel sequencer" aria-labelledby="sequence-title">
+      <div class="toolbar">
+        <h2 id="sequence-title">Step sequencer</h2>
+        <div class="controls">
+          <button id="play" class="primary" type="button" aria-pressed="false">Play</button>
+          <button id="mute" type="button" aria-pressed="false">Mute</button>
+          <label>Tempo <input id="tempo" type="number" min="40" max="240" step="1" value="120" inputmode="numeric"> BPM</label>
+        </div>
+      </div>
+      <div class="controls sequence-options">
+        <label>Output <select id="output"><option value="browser">Browser drums</option><option value="midi">GarageBand MIDI</option></select></label>
+        <label for="pattern">Load pattern</label>
+        <select id="pattern"><option value="">Choose…</option><option value="backbeat">Backbeat</option><option value="four-on-the-floor">Four on the floor</option><option value="breakbeat">Breakbeat</option></select>
+        <button id="clear" type="button">Clear pattern</button>
+      </div>
+      <p id="sequence-message" role="status">Use browser drums to keep a beat while the XY pad plays your GarageBand synth.</p>
+      <div class="sequence-scroll" tabindex="0" aria-label="16-step pattern, scroll for more steps">
+        <div id="grid" class="grid" role="group" aria-label="Drum pattern"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
