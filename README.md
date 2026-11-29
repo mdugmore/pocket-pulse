@@ -4,6 +4,10 @@ Pocket Pulse turns your phone into a touch MIDI controller, polyphonic XY synth,
 
 The controller runs in a mobile browser over local Wi-Fi. A lightweight Node.js server on your Mac relays notes over WebSocket to a small Swift bridge, which exposes a virtual Core MIDI source directly to GarageBand (and any other macOS DAW).
 
+<p align="center">
+  <img src="docs/demo/pocket-pulse-demo.gif" alt="Pocket Pulse live demo — drum pads, polyphonic XY synth, and 16-step sequencer" width="640" />
+</p>
+
 <table>
   <tr>
     <td align="center"><img src="docs/demo/drum-pads.png" alt="Pocket Pulse drum pads" width="240" /><br /><sub><b>Drum pads</b> with custom layouts &amp; MIDI learn</sub></td>
