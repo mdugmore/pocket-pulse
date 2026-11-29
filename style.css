@@ -119,6 +119,13 @@ label :is(input, select) { margin-left: .2rem; }
 
 .sequencer { margin-top: 16px; }
 .sequence-options { margin-top: 12px; }
+.pattern-slots { gap: .35rem; }
+.pattern-slots button { min-width: 40px; }
+.pattern-slots .queued { border: 2px dashed var(--accent); color: var(--accent); }
+#slot-status { font-size: .85rem; color: var(--muted); }
+.swing-control, .tempo-control { display: inline-flex; align-items: center; gap: .25rem; }
+.swing-control input { width: clamp(110px, 30vw, 180px); accent-color: var(--violet); }
+.swing-control output { min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
 .sequence-scroll { margin-top: 12px; overflow-x: auto; padding-bottom: 4px; }
 .grid { display: grid; width: max-content; min-width: 100%; grid-template-columns: minmax(82px, 1fr) repeat(16, minmax(32px, 1fr)); gap: 4px; }
 .track {
@@ -139,6 +146,7 @@ label :is(input, select) { margin-left: .2rem; }
 .step { min-width: 32px; min-height: 32px; padding: 0; border-color: #4e4863; border-radius: 6px; background: #242136; }
 .step.beat-start { border-left-color: #a392cb; }
 .step[aria-pressed="true"] { background: #a993ed; border-color: #d4c5ff; }
+.step.accented { background: #ffcf89; border-color: #ffe6b4; color: #3c230c; font-weight: 800; }
 .step.current { box-shadow: inset 0 -3px var(--accent); }
 .beat.current { color: var(--accent); font-weight: 700; }
 

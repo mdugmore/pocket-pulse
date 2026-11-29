@@ -20,7 +20,8 @@ const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/style.css', ['style.css', 'text/css']],
   ['/controller.js', ['controller.js', 'text/javascript']],
-  ['/drums.js', ['drums.js', 'text/javascript']]
+  ['/drums.js', ['drums.js', 'text/javascript']],
+  ['/sequencer.mjs', ['sequencer.mjs', 'text/javascript']]
 ].map(([route, [file, contentType]]) => [
   route, { contentType, body: readFileSync(path.join(__dirname, file)) }
 ]));

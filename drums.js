@@ -51,18 +51,18 @@ function noise(frequency, level, duration) {
 }
 
 const hits = [
-  () => tone(150, 43, .45, .24),
-  () => { noise(1000, .26, .16); tone(195, 115, .13, .09); },
-  () => noise(6800, .18, .065),
-  () => noise(5500, .19, .26),
-  () => tone(155, 72, .24, .24),
-  () => tone(245, 130, .22, .2),
-  () => noise(2100, .25, .18),
-  () => noise(3800, .2, .47)
+  strength => tone(150, 43, .45 * strength, .24),
+  strength => { noise(1000, .26 * strength, .16); tone(195, 115, .13 * strength, .09); },
+  strength => noise(6800, .18 * strength, .065),
+  strength => noise(5500, .19 * strength, .26),
+  strength => tone(155, 72, .24 * strength, .24),
+  strength => tone(245, 130, .22 * strength, .2),
+  strength => noise(2100, .25 * strength, .18),
+  strength => noise(3800, .2 * strength, .47)
 ];
 
-export function drumHit(track) {
-  if (context?.state === 'running') hits[track]();
+export function drumHit(track, velocity) {
+  if (context?.state === 'running') hits[track](velocity / 100);
 }
 
 export function silenceDrums() {

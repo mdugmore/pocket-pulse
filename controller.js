@@ -1,4 +1,5 @@
 import { drumHit, enableDrums, silenceDrums } from './drums.js';
+import { encodeMidi, hitVelocity, midiHits, patternFromSteps, restorePattern, stepCount, stepLength, swingDelay } from './sequencer.mjs';
 
 const find = id => document.getElementById(id);
 const preset = find('preset');
@@ -18,11 +19,14 @@ const scale = find('scale');
 const arp = find('arp');
 const xy = find('xy');
 const tempo = find('tempo');
+const swingControl = find('swing');
 const output = find('output');
 const playButton = find('play');
 const muteButton = find('mute');
 const sequenceMessage = find('sequence-message');
 const performanceButton = find('performance');
+const slotButtons = [...find('pattern-slots').querySelectorAll('button')];
+const exportButton = find('export-midi');
 
 const layouts = {
   standard: [['Kick', 36], ['Snare', 38], ['Closed hat', 42], ['Open hat', 46],
@@ -66,19 +70,27 @@ output.value = settings.output === 'midi' ? 'midi' : 'browser';
 let bpm = Number.isInteger(settings.bpm) && settings.bpm >= 40 && settings.bpm <= 240 ? settings.bpm : 120;
 tempo.value = bpm;
 
-function patternFromSteps(steps) {
-  return steps.map(row => Array.from({ length: 16 }, (_, index) => row.includes(index)));
+function emptyPattern() {
+  return patternFromSteps(layouts.standard.map(() => []));
 }
-let pattern = Array.isArray(settings.pattern) && settings.pattern.length === 8 &&
-  settings.pattern.every(row => Array.isArray(row) && row.length === 16 && row.every(cell => typeof cell === 'boolean'))
-  ? settings.pattern : patternFromSteps(examples.backbeat);
+const patterns = slotButtons.map((_, slot) => {
+  const saved = restorePattern(settings.patterns?.[slot], layouts.standard.length);
+  if (saved) return saved;
+  if (slot === 0) return restorePattern(settings.pattern, layouts.standard.length) ?? patternFromSteps(examples.backbeat);
+  return emptyPattern();
+});
+let activeSlot = Number.isInteger(settings.activeSlot) && settings.activeSlot >= 0 && settings.activeSlot < patterns.length
+  ? settings.activeSlot : 0;
+let queuedSlot = null;
+let swing = Number.isInteger(settings.swing) && settings.swing >= 0 && settings.swing <= 50 ? settings.swing : 0;
 let soundConfirmed = settings.soundConfirmed === true;
 let soundCheckSent = false;
 
 function saveSettings() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({
-      customLayout, preset: preset.value, offset: offset.value, pattern, soundConfirmed, bpm, output: output.value
+      customLayout, preset: preset.value, offset: offset.value, patterns, activeSlot, swing,
+      soundConfirmed, bpm, output: output.value
     }));
   } catch {
     // The controls work in memory when browser storage is unavailable.
@@ -283,9 +295,7 @@ function fillEditor() {
 function renderTrackLabels() {
   currentLayout().forEach(([name], index) => {
     trackLabels[index].textContent = output.value === 'browser' ? layouts.standard[index][0] : name;
-    gridButtons[index].forEach((button, step) => {
-      button.setAttribute('aria-label', `${trackLabels[index].textContent}, step ${step + 1}`);
-    });
+    gridButtons[index].forEach((_, step) => renderStep(index, step));
   });
 }
 
@@ -354,7 +364,7 @@ for (const control of [preset, offset]) {
 const grid = find('grid');
 const trackLabels = [];
 const gridButtons = [];
-const columns = Array.from({ length: 16 }, () => []);
+const columns = Array.from({ length: stepCount }, () => []);
 grid.append(document.createElement('span'));
 columns.forEach((column, step) => {
   const beat = document.createElement('span');
@@ -375,8 +385,10 @@ for (let track = 0; track < 8; track++) {
     button.type = 'button';
     button.className = step % 4 === 0 ? 'step beat-start' : 'step';
     button.addEventListener('click', () => {
-      pattern[track][step] = !pattern[track][step];
-      button.setAttribute('aria-pressed', String(pattern[track][step]));
+      const row = patterns[activeSlot][track];
+      row[step] = (row[step] + 1) % 3;
+      renderStep(track, step);
+      updateExportButton();
       saveSettings();
     });
     grid.append(button);
@@ -417,29 +429,86 @@ function updateSequenceControls() {
     : 'Use browser drums to keep a beat while the XY pad plays your GarageBand synth.';
 }
 
+function slotName(slot) {
+  return slotButtons[slot].textContent;
+}
+
+function renderSlots() {
+  slotButtons.forEach((button, slot) => {
+    button.classList.toggle('queued', slot === queuedSlot);
+    button.setAttribute('aria-pressed', String(slot === activeSlot));
+  });
+  const active = `Pattern ${slotName(activeSlot)}`;
+  find('slot-status').textContent = queuedSlot === null ? active : `${active} · ${slotName(queuedSlot)} queued for next bar`;
+}
+
+function updateExportButton() {
+  exportButton.disabled = !patterns[activeSlot].some(row => row.some(Boolean));
+  exportButton.setAttribute('aria-label', `Export pattern ${slotName(activeSlot)} as MIDI`);
+}
+
+function renderStep(track, step) {
+  const button = gridButtons[track][step];
+  const hit = patterns[activeSlot][track][step];
+  button.setAttribute('aria-pressed', String(hit > 0));
+  button.classList.toggle('accented', hit === 2);
+  button.textContent = hit === 2 ? '›' : '';
+  button.setAttribute('aria-label', `${trackLabels[track].textContent}, step ${step + 1}, ${['off', 'hit', 'accent'][hit]}`);
+}
+
 function renderPattern() {
-  gridButtons.forEach((row, track) => row.forEach((button, step) => {
-    button.setAttribute('aria-pressed', String(pattern[track][step]));
-  }));
+  gridButtons.forEach((row, track) => row.forEach((_, step) => renderStep(track, step)));
+  renderSlots();
+  updateExportButton();
   saveSettings();
 }
+
+function selectSlot(slot) {
+  activeSlot = slot;
+  queuedSlot = null;
+  renderPattern();
+}
+
+slotButtons.forEach((button, slot) => {
+  button.addEventListener('click', () => {
+    if (!playing) selectSlot(slot);
+    else {
+      queuedSlot = slot === activeSlot ? null : slot;
+      renderSlots();
+    }
+  });
+});
+
+exportButton.addEventListener('click', () => {
+  const midi = encodeMidi(patterns[activeSlot], { bpm, swing, pitchForTrack: padPitch });
+  const url = URL.createObjectURL(new Blob([midi], { type: 'audio/midi' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `pocket-pulse-${slotName(activeSlot).toLowerCase()}.mid`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+});
 
 find('pattern').addEventListener('change', event => {
   if (!event.target.value) return;
   releaseSequenceNotes();
-  pattern = patternFromSteps(examples[event.target.value]);
+  patterns[activeSlot] = patternFromSteps(examples[event.target.value]);
   renderPattern();
   event.target.value = '';
 });
 find('clear').addEventListener('click', () => {
   releaseSequenceNotes();
-  pattern = patternFromSteps(gridButtons.map(() => []));
+  patterns[activeSlot] = emptyPattern();
   renderPattern();
 });
 
 function stopSequence() {
   playRequest++;
   playing = false;
+  queuedSlot = null;
+  renderSlots();
   markStep(-1);
   releaseSequenceNotes();
   updateSequenceControls();
@@ -485,8 +554,21 @@ tempo.addEventListener('change', () => {
   }
   bpm = Math.min(240, Math.max(40, Math.round(value)));
   tempo.value = bpm;
+  if (clockTimer !== undefined) scheduleTick();
   saveSettings();
 });
+
+function renderSwing() {
+  swingControl.value = swing;
+  find('swing-value').value = `${swing}%`;
+}
+
+swingControl.addEventListener('input', () => {
+  swing = swingControl.valueAsNumber;
+  renderSwing();
+  if (clockTimer !== undefined) scheduleTick();
+});
+swingControl.addEventListener('change', saveSettings);
 
 function arpActive() {
   return arp.value !== 'off' && synthTouches.size > 0;
@@ -505,30 +587,47 @@ function restartClock() {
   nextTick = performance.now();
   clockTick();
 }
+
+function scheduleTick() {
+  clearTimeout(clockTimer);
+  const due = nextTick + swingDelay(stepIndex, swing) * (15000 / bpm);
+  clockTimer = setTimeout(clockTick, Math.max(0, due - performance.now()));
+}
+
+function playSequenceStep(step, interval) {
+  const pattern = patterns[activeSlot];
+  if (output.value === 'browser') {
+    pattern.forEach((row, track) => {
+      const velocity = hitVelocity(row[step]);
+      if (velocity) drumHit(track, velocity);
+    });
+  } else {
+    const length = stepLength(step, swing) * interval * .5;
+    for (const [pitch, { track, velocity }] of midiHits(pattern, step, padPitch)) {
+      pulseNote(sequenceOwners[track], pitch, velocity, length);
+    }
+  }
+}
+
 function clockTick() {
   const now = performance.now();
   const interval = 15000 / bpm;
   // Skip missed steps after a browser stall instead of replaying them in a burst.
-  if (now - nextTick >= interval) {
-    const missed = Math.floor((now - nextTick) / interval);
-    stepIndex = (stepIndex + missed) % 16;
-    nextTick += missed * interval;
-  }
+  let missed = Math.max(0, Math.floor((now - nextTick) / interval));
+  if (missed && now < nextTick + (missed + swingDelay(stepIndex + missed, swing)) * interval) missed--;
+  const crossedBar = stepIndex === 0 || stepIndex + missed >= stepCount;
+  stepIndex = (stepIndex + missed) % stepCount;
+  nextTick += missed * interval;
 
   if (playing) {
+    if (queuedSlot !== null && crossedBar) selectSlot(queuedSlot);
     markStep(stepIndex);
-    if (!muted) {
-      pattern.forEach((row, track) => {
-        if (!row[stepIndex]) return;
-        if (output.value === 'browser') drumHit(track);
-        else pulseNote(sequenceOwners[track], padPitch(track), 100, interval * .5);
-      });
-    }
+    if (!muted) playSequenceStep(stepIndex, interval);
   }
   if (stepIndex % 2 === 0 && arpActive()) arpStep();
-  stepIndex = (stepIndex + 1) % 16;
+  stepIndex = (stepIndex + 1) % stepCount;
   nextTick += interval;
-  clockTimer = setTimeout(clockTick, Math.max(0, nextTick - performance.now()));
+  scheduleTick();
 }
 
 const synthTouches = new Map();
@@ -744,5 +843,6 @@ window.addEventListener('pagehide', allNotesOff);
 
 renderLayout();
 renderLanes();
+renderSwing();
 renderPattern();
 connect();

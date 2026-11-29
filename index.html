@@ -94,18 +94,33 @@
         <div class="controls">
           <button id="play" class="primary" type="button" aria-pressed="false">Play</button>
           <button id="mute" type="button" aria-pressed="false">Mute</button>
-          <label>Tempo <input id="tempo" type="number" min="40" max="240" step="1" value="120" inputmode="numeric"> BPM</label>
+          <label class="tempo-control">Tempo <input id="tempo" type="number" min="40" max="240" step="1" value="120" inputmode="numeric"> BPM</label>
         </div>
       </div>
       <div class="controls sequence-options">
+        <div id="pattern-slots" class="controls pattern-slots" role="group" aria-label="Pattern slots">
+          <button type="button" aria-label="Pattern A" aria-pressed="true">A</button>
+          <button type="button" aria-label="Pattern B" aria-pressed="false">B</button>
+          <button type="button" aria-label="Pattern C" aria-pressed="false">C</button>
+          <button type="button" aria-label="Pattern D" aria-pressed="false">D</button>
+        </div>
+        <span id="slot-status" role="status">Pattern A</span>
+        <button id="export-midi" type="button">Export MIDI</button>
+      </div>
+      <div class="controls sequence-options">
         <label>Output <select id="output"><option value="browser">Browser drums</option><option value="midi">GarageBand MIDI</option></select></label>
-        <label for="pattern">Load pattern</label>
-        <select id="pattern"><option value="">Choose…</option><option value="backbeat">Backbeat</option><option value="four-on-the-floor">Four on the floor</option><option value="breakbeat">Breakbeat</option></select>
+        <label>Load pattern
+          <select id="pattern"><option value="">Choose…</option><option value="backbeat">Backbeat</option><option value="four-on-the-floor">Four on the floor</option><option value="breakbeat">Breakbeat</option></select>
+        </label>
         <button id="clear" type="button">Clear pattern</button>
       </div>
+      <div class="controls sequence-options">
+        <label class="swing-control">Swing <input id="swing" type="range" min="0" max="50" step="1" value="0"> <output id="swing-value" for="swing">0%</output></label>
+      </div>
       <p id="sequence-message" role="status">Use browser drums to keep a beat while the XY pad plays your GarageBand synth.</p>
+      <p id="step-help">Tap a step to cycle through off, hit, and accent.</p>
       <div class="sequence-scroll" tabindex="0" aria-label="16-step pattern, scroll for more steps">
-        <div id="grid" class="grid" role="group" aria-label="Drum pattern"></div>
+        <div id="grid" class="grid" role="group" aria-label="Drum pattern" aria-describedby="step-help"></div>
       </div>
     </section>
   </main>

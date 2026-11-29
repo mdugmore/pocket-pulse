@@ -70,8 +70,8 @@ final class MIDILearn {
     }
 }
 
-check(MIDIClientCreate("Home Drum Pads" as CFString, nil, nil, &client), "MIDI client")
-check(MIDISourceCreate(client, "Home Drum Pads" as CFString, &source), "MIDI source")
+check(MIDIClientCreate("Pocket Pulse" as CFString, nil, nil, &client), "MIDI client")
+check(MIDISourceCreate(client, "Pocket Pulse" as CFString, &source), "MIDI source")
 let learn = MIDILearn(client: client)
 print("READY")
 fflush(stdout)

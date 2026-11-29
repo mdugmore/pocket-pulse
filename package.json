@@ -1,8 +1,28 @@
 {
   "name": "pocket-pulse",
+  "version": "1.0.0",
+  "description": "Turn your phone into a touch MIDI controller and step sequencer for GarageBand on macOS.",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mdugmore/pocket-pulse.git"
+  },
+  "keywords": [
+    "midi",
+    "garageband",
+    "coremidi",
+    "drum-pads",
+    "sequencer",
+    "synthesizer",
+    "macos"
+  ],
   "engines": {
     "node": ">=22"
+  },
+  "scripts": {
+    "start": "./start.sh",
+    "test": "node --test"
   },
   "dependencies": {
     "ws": "8.21.0"
